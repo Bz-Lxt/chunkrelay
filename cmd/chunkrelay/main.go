@@ -31,6 +31,7 @@ func main() {
 	defer r.Close()
 
 	srv := httpapi.New(r, cfg.Addr)
+	srv.RegisterManifest()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
