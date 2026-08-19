@@ -1,6 +1,6 @@
 # chunkrelay
 
-Go 项目（评测用自包含环境）。
+chunkrelay
 
 ## 构建 / 运行 / 测试
 
