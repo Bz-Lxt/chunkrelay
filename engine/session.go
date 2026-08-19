@@ -71,12 +71,6 @@ func (r *Relay) Part(ctx context.Context, id string, index int, body []byte) (ty
 	if index < 0 {
 		return types.Part{}, types.ErrInvalid
 	}
-	// 先取出会话当前累计字节数的快照，待落盘后再据此前推内存进度。
-	hp, hok := r.hot.Load(id)
-	var snap int64
-	if hok {
-		snap = hp.(*progress).received
-	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	s, err := r.db.GetSession(ctx, id)
@@ -114,9 +108,10 @@ func (r *Relay) Part(ctx context.Context, id string, index int, body []byte) (ty
 	if err := r.db.PutSession(ctx, s); err != nil {
 		return p, err
 	}
-	// 用进入临界区前的快照前推内存进度，并发写片各自只看到自己的增量。
-	if hok {
-		hp.(*progress).received = snap + int64(len(body))
+	// 同步前推内存进度镜像，读与写都在互斥锁内，保证并发写片不丢更新。
+	if v, ok := r.hot.Load(id); ok {
+		hp := v.(*progress)
+		hp.received = hp.received + int64(len(body))
 	}
 	r.metric.Add("parted", 1)
 	r.metric.Add("bytes", int64(len(body)))
