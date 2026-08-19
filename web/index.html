@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>chunkrelay</title>
+<style>
+body{font-family:ui-sans-serif,system-ui;margin:0;background:#0b1220;color:#e5eefc}
+header{padding:20px 28px;background:#111b2e;border-bottom:1px solid #243044}
+main{padding:24px 28px;display:grid;gap:16px}
+card{display:block;background:#152238;border:1px solid #243044;border-radius:12px;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 8px;color:#9fb3d1}
+code,pre{background:#0b1220;border:1px solid #243044;border-radius:6px;padding:2px 6px}
+a{color:#7dd3fc}
+small{color:#7c8aa5}
+</style></head>
+<body>
+<header><h1>chunkrelay 运维页</h1><small>分块中继 · SQLite+WAL 持久化 · Asia/Shanghai</small></header>
+<main>
+<card><h2>健康</h2><p><a href="/health">/health</a></p></card>
+<card><h2>接口</h2>
+<p>开启会话：<code>POST /v1/uploads</code> <small>JSON {name,size}</small></p>
+<p>上传分片：<code>POST /v1/parts?id=会话ID&amp;index=序号</code> <small>body 为分片字节</small></p>
+<p>拼合完成：<code>POST /v1/complete?id=会话ID</code></p>
+<p>读取对象：<code>GET /v1/objects/&lt;摘要&gt;</code></p>
+<p>放弃会话：<code>DELETE /v1/uploads?id=会话ID</code></p>
+</card>
+<card><h2>状态</h2><p><a href="/v1/stats">/v1/stats</a> · <a href="/v1/uploads">/v1/uploads</a> · <a href="/v1/objects">/v1/objects</a></p></card>
+</main>
+</body></html>
