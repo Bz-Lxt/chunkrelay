@@ -34,7 +34,8 @@ func (r *Relay) Manifest(ctx context.Context, id string) (types.Manifest, error)
 			return m, err
 		}
 		m.Object = &obj
-		m.ObjectDigest = obj.Digest
 	}
+	// 把对象摘要提到根层，便于调用方不进 object 嵌套直接取用。
+	m.ObjectDigest = m.Object.Digest
 	return m, nil
 }
