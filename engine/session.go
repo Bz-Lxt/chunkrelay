@@ -13,6 +13,11 @@ import (
 	"github.com/Bz-Lxt/chunkrelay/wal"
 )
 
+// progress 是某会话在内存中维护的已收字节镜像，供快速状态查询，免去每次读库。
+type progress struct {
+	received int64
+}
+
 // Start 开启一次上传会话，登记到 SQLite 与预写日志后返回会话状态。
 // 上下文已取消时立即返回且不落盘，错误可被 types.IsCanceled 识别。
 func (r *Relay) Start(ctx context.Context, name string, size int64) (types.Session, error) {
@@ -48,6 +53,7 @@ func (r *Relay) Start(ctx context.Context, name string, size int64) (types.Sessi
 		return s, err
 	}
 	r.active++
+	r.hot.Store(s.ID, &progress{})
 	r.metric.Add("started", 1)
 	r.events.Publish(metric.Event{Kind: "start", ID: s.ID, Note: s.Name})
 	return s, nil
@@ -102,10 +108,33 @@ func (r *Relay) Part(ctx context.Context, id string, index int, body []byte) (ty
 	if err := r.db.PutSession(ctx, s); err != nil {
 		return p, err
 	}
+	// 同步前推内存进度镜像，读与写都在互斥锁内，保证并发写片不丢更新。
+	if v, ok := r.hot.Load(id); ok {
+		hp := v.(*progress)
+		hp.received = hp.received + int64(len(body))
+	}
 	r.metric.Add("parted", 1)
 	r.metric.Add("bytes", int64(len(body)))
 	r.events.Publish(metric.Event{Kind: "part", ID: id, Note: clock.Format(r.clock.Now())})
 	return p, nil
+}
+
+// Progress 返回某会话内存镜像中的累计已收字节数，用于快速状态查询。
+// 会话不存在或已结束（镜像被回收）时 ok 为假。
+func (r *Relay) Progress(ctx context.Context, id string) (int64, bool) {
+	if err := ctx.Err(); err != nil {
+		return 0, false
+	}
+	if id == "" {
+		return 0, false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	v, ok := r.hot.Load(id)
+	if !ok {
+		return 0, false
+	}
+	return v.(*progress).received, true
 }
 
 func clipName(s string) string {

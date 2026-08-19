@@ -107,6 +107,25 @@ func (s *Server) handleComplete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, obj)
 }
 
+// handleProgress 返回某会话的内存累计已收字节数，用于轻量状态查询。
+func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method"})
+		return
+	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if id == "" {
+		writeJSON(w, statusOf(types.ErrInvalid), map[string]string{"error": "empty id"})
+		return
+	}
+	received, ok := s.relay.Progress(r.Context(), id)
+	if !ok {
+		writeJSON(w, statusOf(types.ErrNotFound), map[string]string{"error": "not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": id, "received": received})
+}
+
 // handleObjects 列出对象索引。
 func (s *Server) handleObjects(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {

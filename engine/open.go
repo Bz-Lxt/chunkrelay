@@ -26,6 +26,7 @@ type Relay struct {
 	active  int
 	objects string
 	parts   string
+	hot     sync.Map // sessionID -> *progress，内存里镜像每会话已收字节
 }
 
 // Open 按配置创建或打开一个中继实例：初始化 SQLite、预写日志，

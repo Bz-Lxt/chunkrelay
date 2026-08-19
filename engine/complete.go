@@ -96,6 +96,7 @@ func (r *Relay) Complete(ctx context.Context, id string) (types.Object, error) {
 		return obj, err
 	}
 	r.active--
+	r.hot.Delete(id)
 	r.metric.Add("completed", 1)
 	r.events.Publish(metric.Event{Kind: "complete", ID: id, Note: obj.Digest})
 	return obj, nil
@@ -137,6 +138,7 @@ func (r *Relay) Abort(ctx context.Context, id string) error {
 	if r.active > 0 {
 		r.active--
 	}
+	r.hot.Delete(id)
 	r.metric.Add("aborted", 1)
 	r.events.Publish(metric.Event{Kind: "abort", ID: id})
 	return nil

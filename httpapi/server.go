@@ -28,6 +28,7 @@ func New(r *engine.Relay, addr string) *Server {
 	mux.HandleFunc("/v1/uploads", s.handleUploads)
 	mux.HandleFunc("/v1/parts", s.handleParts)
 	mux.HandleFunc("/v1/complete", s.handleComplete)
+	mux.HandleFunc("/v1/progress", s.handleProgress)
 	mux.HandleFunc("/v1/objects", s.handleObjects)
 	mux.HandleFunc("/v1/objects/", s.handleObjectOne)
 	mux.HandleFunc("/v1/stats", s.handleStats)
