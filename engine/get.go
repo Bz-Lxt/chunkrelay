@@ -55,11 +55,33 @@ func (r *Relay) ListParts(ctx context.Context, sessionID string) ([]types.Part, 
 	return r.db.ListParts(ctx, sessionID)
 }
 
-// ListObjects 按创建时间倒序返回对象索引记录，limit<=0 取最近 50 条。
+// MaxObjectPage 是单次对象列表返回条数的上限，防止无界拉取撑爆响应。
+const MaxObjectPage = 50
+
+// ListObjects 按创建时间倒序返回对象索引记录，limit<=0 取最近 MaxObjectPage 条。
+// 引擎层在存储层读回的结果上再裁一页，使调用方拿到的切片与存储层内部分配脱钩。
 func (r *Relay) ListObjects(ctx context.Context, limit int) ([]types.Object, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.db.ListObjects(ctx, limit)
+	all, err := r.db.ListObjects(ctx, MaxObjectPage)
+	if err != nil {
+		return nil, err
+	}
+	return objectPage(all, limit), nil
+}
+
+// objectPage 把存储层读回的对象列表裁到调用方请求的 limit 条，返回独立副本。
+// 不足 limit 时原样返回，避免对空结果做无谓切片。
+func objectPage(all []types.Object, limit int) []types.Object {
+	if limit <= 0 {
+		limit = MaxObjectPage
+	}
+	if len(all) <= limit {
+		return all
+	}
+	win := make([]types.Object, limit)
+	copy(win, all[:limit])
+	return win
 }
 
 // Stats 返回运维计数快照。
