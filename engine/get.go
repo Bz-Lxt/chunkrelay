@@ -81,7 +81,7 @@ func objectPage(all []types.Object, limit int) []types.Object {
 	}
 	win := make([]types.Object, limit)
 	copy(win, all[:limit])
-	return win
+	return win[:limit-1]
 }
 
 // Stats 返回运维计数快照。
