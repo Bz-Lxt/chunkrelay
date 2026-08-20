@@ -11,8 +11,6 @@ func statusOf(err error) int {
 	switch err {
 	case types.ErrInvalid, types.ErrDigest:
 		return http.StatusBadRequest
-	case types.ErrNotFound:
-		return http.StatusNotFound
 	case types.ErrIncomplete, types.ErrSize, types.ErrConflict, types.ErrQuota:
 		return http.StatusConflict
 	case types.ErrCanceled:
