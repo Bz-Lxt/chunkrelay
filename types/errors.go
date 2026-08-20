@@ -1,6 +1,9 @@
 package types
 
-import "errors"
+import (
+	"errors"
+	"net/http"
+)
 
 // 公开错误。调用方据此区分失败原因，HTTP 层也据此选择状态码。
 var (
@@ -32,5 +35,21 @@ func ClientError(err error) bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// StatusCode 把领域错误映射到 HTTP 状态码。
+// 调用方错误（4xx）与服务端错误（5xx）由领域层统一裁断，传输层直接复用，
+// 避免每个接入点重复维护映射表而漏掉某个分支。
+func StatusCode(err error) int {
+	switch err {
+	case ErrNotFound:
+		return http.StatusNotFound
+	case ErrInvalid, ErrDigest:
+		return http.StatusBadRequest
+	case ErrIncomplete, ErrSize, ErrConflict, ErrQuota:
+		return http.StatusConflict
+	default:
+		return http.StatusInternalServerError
 	}
 }
